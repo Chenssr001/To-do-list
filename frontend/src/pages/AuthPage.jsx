@@ -13,7 +13,7 @@ import AuthRegisterPage from './Auth-RegisterPage.jsx'
 // 为什么搬下来：登录 / 注册怎么切，是"未登录"时的内部细节。
 // App 只需要知道用户登没登录，不需要知道现在停在哪个表单上。
 
-export default function AuthPage({ onSuccess }) {
+export default function AuthPage({ onSuccess, notice }) {
   // 只在这个容器里有效：login | register
   // 容器被卸载（比如登录成功切去清单）时，这个 state 跟着消失，
   // 下次回到未登录状态会重新从 'login' 开始 —— 不用手动复位。
@@ -33,6 +33,7 @@ export default function AuthPage({ onSuccess }) {
           <AuthLoginPage
             onSuccess={onSuccess}
             onSwitch={() => setView('register')}
+            notice={notice}
           />
         )}
       </div>

@@ -11,10 +11,14 @@ import PasswordField from '../components/PasswordField.jsx'
 // <>...</> 是 Fragment（片段）：需要一个函数返回多个并列元素、
 // 又不想为此多套一层 div 时用它。
 
-export default function AuthLoginPage({ onSuccess, onSwitch }) {
+export default function AuthLoginPage({ onSuccess, onSwitch, notice }) {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
-  const [message, setMessage] = useState('')
+
+  // 初值取父组件传来的 notice：连不上后端时，一进页面就能看见那句话。
+  // 注意 useState 的参数是「初始值」—— 只在挂载那一次读。
+  // 之后父组件再改 notice，这里的 message 不会跟着变。
+  const [message, setMessage] = useState(notice || '')
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -31,18 +35,27 @@ export default function AuthLoginPage({ onSuccess, onSwitch }) {
   return (
     <>
       <form className="auth-form" onSubmit={handleSubmit}>
+        {/* 下面两个输入框，onChange 里都做两件事：存值，顺手清掉旧提示。
+            旧提示可能是「连不上后端」，也可能是上次的「登录失败」——
+            用户已经在重新输入了，那条提示就成了噪音。 */}
         <input
           className="field"
           type="text"
           value={username}
-          onChange={(event) => setUsername(event.target.value)}
+          onChange={(event) => {
+            setUsername(event.target.value)
+            setMessage('')
+          }}
           placeholder="请输入您的用户名"
         />
 
         {/* 一行就是一个带眼睛的密码框，眼睛自己管自己 */}
         <PasswordField
           value={password}
-          onChange={(event) => setPassword(event.target.value)}
+          onChange={(event) => {
+            setPassword(event.target.value)
+            setMessage('')
+          }}
           placeholder="请输入您的密码"
         />
 

@@ -18,10 +18,20 @@ export default function App() {
   // 登录 / 注册怎么切，不归 App 管了 —— view 搬进了 AuthPage。
   // 那是"未登录时"的内部细节，App 只需要知道登没登。
 
+  // 要给用户看的一句话。空字符串 = 没什么好说的。
+  // 现在只有一种情况会填：后端根本没连上。
+  const [notice, setNotice] = useState('')
+
   useEffect(() => {
     getMe()
       .then(() => setStatus('authed'))
-      .catch(() => setStatus('guest'))
+      .catch((err) => {
+        // 401「请先登录」是正常情况：用户本来就没登录，不用提醒。
+        // 只有网络层失败（err.isOffline）才值得说一句 ——
+        // 否则后端挂了，用户会以为是自己密码记错了。
+        if (err.isOffline) setNotice(err.message)
+        setStatus('guest')
+      })
   }, [])
 
   // 退出登录。
@@ -43,7 +53,7 @@ export default function App() {
   if (status === 'guest') {
     // 登录 / 注册之间的切换，AuthPage 自己管。
     // App 只交代一件事：成功之后把 status 改成 authed。
-    return <AuthPage onSuccess={() => setStatus('authed')} />
+    return <AuthPage onSuccess={() => setStatus('authed')} notice={notice} />
   }
 
   // 只剩 checking 一种可能，不用再写 if
