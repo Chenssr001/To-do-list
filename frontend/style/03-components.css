@@ -1,0 +1,210 @@
+/* 第三层：组件。
+   命名约定（整个文件统一遵守）：
+     .panel          块
+     .panel-head     块-元素
+     .btn-primary    块-变体
+     .is-done        状态（由 JS 切换）
+
+
+/* ---------- 面板：三个页面共用的白色卡片 ---------- */
+.panel {
+  width: min(420px, 100%);
+  padding: 28px;
+  background: #fff;
+  border-radius: var(--radius-lg);
+  box-shadow: 0 10px 30px rgb(15 23 42 / 8%);
+}
+
+.panel-title {
+  margin-bottom: 12px;
+  font-size: 22px;
+}
+
+/* 为todopage额外套一层panel-head，不直接用title。标题行：左边标题，右边操作按钮。 */
+.panel-head {
+  display: flex;
+  align-items: center; /* 垂直居中，否则按钮会贴基线，看起来比标题低 */
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+/* 标题进了 panel-head 之后，下边距交给 panel-head 管，自己归零 ——
+   否则 12 + 12 = 24px，空隙会莫名其妙变大。 */
+.panel-head .panel-title {
+  margin-bottom: 0;
+}
+
+/* 底部统计条：左边文字，右边按钮。
+   原来叫 .footer，但它不是页面的页脚，是卡片内部的统计行。 */
+.panel-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 6px;
+  padding-top: 14px;
+  border-top: 1px solid #f1f5f9;
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+
+/* ---------- 输入框 ---------- */
+/* text 和 password 用同一套样式。
+   只写 text 的话，密码框会保持浏览器默认样式，明显不一样高。 */
+.field {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font: inherit; /* 输入框不继承字体，必须写 */
+  background: #fff;
+}
+
+/* 焦点态：去掉浏览器默认那圈黑框，换成紫色。
+   outline: none 必须配一个看得见的替代，否则键盘用户看不出焦点在哪。 */
+.field:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgb(99 102 241 / 15%);
+}
+
+
+
+/* 认证表单：字段之间留间距，和后面的提示、切换按钮拉开距离。 */
+.auth-form {
+  margin-bottom: 14px;
+}
+
+.auth-form .field {
+  display: block;
+  margin-bottom: 12px;
+}
+
+
+
+/* ---------- 按钮 ---------- */
+/* 基类：只负责「按钮该有的零件」。
+   颜色、尺寸、布局都交给下面的变体 —— 一个类一件事。 */
+.btn {
+  border: none;
+  background: none;
+  font: inherit; /* 按钮同样不继承字体 */
+  cursor: pointer;
+}
+
+/* 主按钮：登录 / 注册 */
+.btn-primary {
+  display: block;
+  width: 100%;
+  padding: 11px 16px;
+  border-radius: var(--radius-md);
+  background: var(--color-primary);
+  color: #fff;
+  font-weight: 600;
+}
+
+.btn-primary:hover {
+  background: var(--color-primary-hover);
+}
+
+.btn-primary:active {
+  transform: translateY(1px);
+}
+
+/* 用 :focus-visible 而不是 :focus：鼠标点击不出外框，键盘 Tab 才显示 */
+.btn-primary:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* 文字按钮：没有边框和背景，看起来像链接。
+   原名叫 .clear-btn —— 那是按「清除已完成」这个功能起的，
+   后来它被用到了「去注册」「去登录」「退出登录」上，名字就对不上了。 */
+.btn-text {
+  padding: 2px 4px;
+  color: var(--color-primary);
+}
+
+.btn-text:hover {
+  text-decoration: underline;
+}
+
+/* 块级变体：独占一行、水平居中、整行可点。
+   和 .btn-text 组合使用：className="btn btn-text btn-block" */
+.btn-block {
+  display: block;
+  width: 100%;
+  text-align: center;
+}
+
+/* 图标按钮：待办项右边的 × */
+.btn-icon {
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  color: #cbd5e1;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.btn-icon:hover {
+  color: var(--color-danger);
+  background: #f2fef5;
+}
+
+/* ---------- 待办列表 ---------- */
+.todo-list {
+  margin-top: 16px;
+  list-style: none;
+}
+
+.todo-item {
+  display: flex; /* 勾选框、文字、按钮排成一行 */
+  align-items: center;
+  gap: 10px;
+  padding: 10px 2px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.todo-item:last-child {
+  border-bottom: none;
+}
+
+.todo-check {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--color-primary); /* 勾上之后的颜色 */
+  cursor: pointer;
+}
+
+.todo-item-text {
+  flex: 1; /* 占满中间，把删除按钮挤到最右边 */
+  word-break: break-all;
+}
+
+/* 完成的条目：文字变灰 + 划掉 */
+.todo-item.is-done .todo-item-text {
+  color: #9ca3af;
+  text-decoration: line-through;
+}
+
+/* 空状态：「还没有待办事项」这一行 */
+.todo-item.is-empty {
+  color: #9ca3af;
+  font-size: 14px;
+}
+
+/* ---------- 提示 ---------- */
+/* 原来叫 .status，名字像"状态"，实际是一行提示文字。 */
+.message {
+  margin-bottom: 14px;
+  color: var(--color-warning);
+  font-size: 13px;
+}
+
+/* 预留槽位：空的时候也占住一行高度。
+   这一条要配 JSX 里「始终渲染 <p>」才有效 ——
+   写成 {msg && <p>} 的话元素根本不存在，这里写多高都没用。 */
+.message-reserved {
+  min-height: 20px;
+}

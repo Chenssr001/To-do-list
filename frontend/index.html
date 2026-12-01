@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>待办清单</title>
+
+    <!-- 三张样式表，按层加载：先清零，再布局，最后组件 -->
+    <link rel="stylesheet" href="/style/01-base.css" />
+    <link rel="stylesheet" href="/style/02-layout.css" />
+    <link rel="stylesheet" href="/style/03-components.css" />
+  </head>
+  <body>
+    <!-- 一个空壳。React 会把界面画进这个 div，不再手写 HTML。 -->
+    <div id="root"></div>
+
+    <!-- type="module" 让浏览器按 ES 模块加载，Vite 才能做编译和热更新 -->
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

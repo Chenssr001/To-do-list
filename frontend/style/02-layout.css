@@ -1,0 +1,19 @@
+/* 第二层：布局。只管「东西放在哪」，不管颜色和字体。
+   底色和字体属于基础层，交给 body —— 它们是整页的属性，
+   不是布局的属性。 */
+
+body {
+  background: var(--color-canvas);
+  color: var(--color-text);
+  font-family: system-ui, "Segoe UI", "Microsoft YaHei", sans-serif;
+}
+
+/* 应用外壳：撑满屏幕，内容居中。
+   名字不再叫 .container —— 那个名字太通用，
+   以后引入任何 UI 库都可能撞车。 */
+.app-shell {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
