@@ -81,6 +81,38 @@
   margin-bottom: 12px;
 }
 
+/* ---------- 带小眼睛的输入框 ---------- */
+/* 外面这层只有一个作用：给里面的眼睛当「坐标原点」。
+   position: relative 的意思是「我内部那些绝对定位的东西，以我的边框为准」。 */
+.field-wrap {
+  position: relative;
+  margin-bottom: 12px; /* 行间距归外层管，和普通输入框保持一致 */
+}
+
+/* 间距已经被外层接管，输入框自己归零，否则会变成 12 + 12 = 24px */
+.field-wrap .field {
+  margin-bottom: 0;
+  padding-right: 44px; /* 右侧给眼睛腾地方，长密码不会被压住 */
+}
+
+/* 眼睛：从这层里「飘」出来，压在输入框上面，不占文档流的位置。
+   top: 50% 把它按到容器高度的一半，translateY(-50%) 再把自身高度的一半提回去。
+   这两句必须配对，单写一句都不是垂直居中。 */
+.field-eye {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  transform: translateY(-50%);
+  padding: 4px;
+  font-size: 18px;
+  line-height: 1;
+  border-radius: var(--radius-sm);
+}
+
+.field-eye:hover {
+  background: #f1f5f9;
+}
+
 
 
 /* ---------- 按钮 ---------- */

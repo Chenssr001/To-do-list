@@ -17,6 +17,14 @@
   --radius-lg: 14px;
 }
 
+/* 关掉 Edge / IE 自带的密码显示按钮（::-ms-reveal）和清除按钮（::-ms-clear）。
+   这两个东西不在 DOM 里，是浏览器内部画在输入框上的，
+   只能这样从 CSS 侧关掉。其它浏览器不认识这两个伪元素，写了也不报错。 */
+input[type='password']::-ms-reveal,
+input[type='password']::-ms-clear {
+  display: none;
+}
+
 /* 浏览器给每个标签都塞了默认的 margin / padding。
    这一条把它们全部抹平，让后面每一处间距都是我们自己写的，
    而不是「碰巧继承了默认值」。 */
