@@ -1,27 +1,24 @@
 // Package store 负责和数据库打交道：打开、建表、增删改查。
-//
-// 它只知道 SQL，不知道 HTTP —— 所以这个包里永远不会出现 c.JSON、
-// 状态码、请求头。反过来，api 包也不写一行 SQL。
 package store
 
 import (
 	"database/sql"
+	"fmt"
 
 	// 空导入：只为触发驱动的 init()，把 "sqlite" 这个名字注册进 database/sql
 	_ "modernc.org/sqlite"
 )
 
-// 建表语句。IF NOT EXISTS 保证重复执行是安全的（幂等，idempotent）：
-// 表已经在了就跳过，不会报错，所以你重启一百次也没事。
-//
-// 拆成数组，一条语句执行一次。虽然有些驱动支持一次跑多条，
-// 但一条条来最保险 —— 出错时能直接看出是哪条挂了。
+// Store 是「数据库的门把手」。
+
+type Store struct {
+	db *sql.DB
+}
+
+
+// 拆成数组，一条语句执行一次
 var schema = []string{
-	// 备忘录表。和上一版相比多了一列 user_id：这条待办属于谁。
-	//
-	// 这里用可空（不加 NOT NULL），是因为老库里已经有这张表了 ——
-	// 加列只能靠 ALTER TABLE，而 SQLite 不给已有数据的表加"非空且无默认值"的列。
-	// 结果就是：老数据的 user_id 是 NULL，查询时 WHERE user_id = ? 会自然把它们排除。
+	// 备忘录表
 	`CREATE TABLE IF NOT EXISTS memos (
 		id      INTEGER PRIMARY KEY AUTOINCREMENT,
 		user_id INTEGER REFERENCES users (id) ON DELETE CASCADE,
@@ -29,8 +26,7 @@ var schema = []string{
 		done    INTEGER NOT NULL DEFAULT 0
 	)`,
 
-	// 用户表。password_hash 存的是 bcrypt 算出来的哈希，不是明文密码。
-	// COLLATE NOCASE + UNIQUE：数据库层面就保证 Alice 和 alice 是同一个用户名。
+	// 用户表。
 	`CREATE TABLE IF NOT EXISTS users (
 		id            INTEGER PRIMARY KEY AUTOINCREMENT,
 		username      TEXT    NOT NULL COLLATE NOCASE UNIQUE,
@@ -38,8 +34,7 @@ var schema = []string{
 		created_at    TEXT    NOT NULL DEFAULT (datetime('now'))
 	)`,
 
-	// 会话表（登录票）。token 是服务端生成的随机串，
-	// 客户端只拿到这个串，看不到用户编号。
+	// 会话表（登录票）。
 	`CREATE TABLE IF NOT EXISTS sessions (
 		token      TEXT    PRIMARY KEY,
 		user_id    INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
@@ -55,7 +50,7 @@ var schema = []string{
 
 // Open 打开数据库文件并确保表已建好。
 // 路径由调用方传进来，这个包不关心文件该放在哪。
-func Open(path string) (*sql.DB, error) {
+func Open(path string) (*Store, error) {
 	db, err := sql.Open("sqlite", path)
 	if err != nil {
 		return nil, err
@@ -76,5 +71,32 @@ func Open(path string) (*sql.DB, error) {
 		}
 	}
 
-	return db, nil
+	return &Store{db: db}, nil
+}
+
+// Close 关掉连接池。main 里 defer 它。
+func (s *Store) Close() error {
+	return s.db.Close()
+}
+
+// TableCount 是一张表的行数，给启动自检用。
+type TableCount struct {
+	Table string
+	Count int
+}
+
+// tables 是业务表的名单，顺序就是启动日志里的顺序。
+var tables = []string{"memos", "users", "sessions"}
+
+// TableCounts 数一遍每张表有多少行。
+func (s *Store) TableCounts() ([]TableCount, error) {
+	out := make([]TableCount, 0, len(tables))
+	for _, t := range tables {
+		var n int
+		if err := s.db.QueryRow("SELECT COUNT(*) FROM " + t).Scan(&n); err != nil {
+			return nil, fmt.Errorf("查 %s 的行数失败：%w", t, err)
+		}
+		out = append(out, TableCount{Table: t, Count: n})
+	}
+	return out, nil
 }

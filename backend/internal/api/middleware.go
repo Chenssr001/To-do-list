@@ -2,13 +2,11 @@
 package api
 
 import (
-	"log"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
 
 	"todoapi/internal/model"
-	"todoapi/internal/store"
 )
 
 // contextUserKey 是「把用户放进上下文时用的键」。
@@ -18,8 +16,9 @@ const contextUserKey = "currentUser"
 // RequireAuth 检查登录票：有没有、是不是真的、过没过期。
 //
 // 中间件的形状是固定的：接收 gin.Context，做判断，然后二选一 ——
-//   c.Next()  → 放行，继续走后面的处理函数
-//   c.Abort() → 拦下，后面的处理函数不执行（别忘了再 return）
+//
+//	c.Next()  → 放行，继续走后面的处理函数
+//	c.Abort() → 拦下，后面的处理函数不执行（别忘了再 return）
 func (s *Server) RequireAuth() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		// 第一步：请求里带没带这张票
@@ -31,10 +30,9 @@ func (s *Server) RequireAuth() gin.HandlerFunc {
 		}
 
 		// 第二步：票是不是真的、属于谁、过没过期
-		user, ok, err := store.GetSessionUser(s.db, token)
+		user, ok, err := s.auth.UserByToken(token)
 		if err != nil {
-			log.Printf("查询会话失败：%v", err)
-			writeError(c, http.StatusInternalServerError, "服务器内部错误")
+			writeErr(c, err)
 			c.Abort()
 			return
 		}
@@ -61,4 +59,21 @@ func currentUser(c *gin.Context) (model.User, bool) {
 	// 上下文里存的是 any，取出来要还原成具体类型（类型断言）
 	u, ok := v.(model.User)
 	return u, ok
+}
+
+// mustUser 取当前登录用户，拿不到就直接写 401。
+//
+// 挂在 RequireAuth 后面的处理函数一定拿得到 —— 拿不到只可能是漏挂了中间件。
+// 这里仍然老实检查一遍：少了它，user.ID 会是 0，所有查询都会悄悄对到
+// 「临时主人」那批数据上，比直接报错难查得多。
+//
+// 它和 currentUser 都住在中间件文件里，因为它们是同一个关注点：
+// 「上下文里的用户怎么放、怎么取」。
+func mustUser(c *gin.Context) (model.User, bool) {
+	user, ok := currentUser(c)
+	if !ok {
+		writeError(c, http.StatusUnauthorized, "请先登录")
+		return model.User{}, false
+	}
+	return user, true
 }

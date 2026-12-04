@@ -1,20 +1,14 @@
-// 待办的增删改查。四个函数都是「接收 db 和参数、返回数据或错误」，
-// 不知道调用它们的是 HTTP 还是别的东西。
+// 待办的增删改查。四个方法都挂在 *Store 上
 package store
 
 import (
-	"database/sql"
-
 	"todoapi/internal/model"
 )
 
 // List 查出「某个人的」全部待办，按 id 从小到大。
-//
-// 注意那个 WHERE user_id = ?：这就是「每个人的清单互相看不见」的全部秘密。
-// 不是查出来再在前端过滤 —— 是数据库根本不把别人的数据交给你。
-func List(db *sql.DB, userID int) ([]model.Memo, error) {
+func (s *Store) List(userID int) ([]model.Memo, error) {
 	// Query 用于「可能有多行」的查询；QueryRow 用于「只想要一行」。
-	rows, err := db.Query(
+	rows, err := s.db.Query(
 		"SELECT id, title, done FROM memos WHERE user_id = ? ORDER BY id",
 		userID,
 	)
@@ -24,8 +18,7 @@ func List(db *sql.DB, userID int) ([]model.Memo, error) {
 	// 游标用完必须关闭，否则连接不会还给连接池。defer 保证函数退出时一定执行。
 	defer rows.Close()
 
-	// 注意这里是「空切片」，不是 var out []model.Memo。
-	// nil 切片序列化成 JSON 是 null，空切片才是 []。
+	// 注意这里是「空切片」，不是 var out []model.Memo。nil 切片序列化成 JSON 是 null，空切片才是 []。
 	// 接口约定「永远返回数组」，没数据就是空数组 —— 前端拿到 null 会当场崩掉。
 	out := []model.Memo{}
 
@@ -43,7 +36,6 @@ func List(db *sql.DB, userID int) ([]model.Memo, error) {
 
 	// 循环结束后必须再问一句 Err()。
 	// 因为 Next() 返回 false 有两种可能：真的读完了，或者中途出错了。
-	// 不查这一句，读一半出错的查询会被当成「查完了」，悄悄返回半份数据。
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
@@ -52,14 +44,9 @@ func List(db *sql.DB, userID int) ([]model.Memo, error) {
 }
 
 // Create 插入一条待办，返回带自增 id 的完整记录。
-//
-// 插入时就写上主人 —— 没有主人的待办以后根本查不出来。
-func Create(db *sql.DB, userID int, title string) (model.Memo, error) {
-	// 那个 ? 是「占位符」。
-	// 绝对不要写成 "VALUES ('" + title + "', 0)" 这种字符串拼接：
-	// 用户只要输入  '); DROP TABLE memos; --  就能把你的表删掉。
-	// 占位符让数据库把 title 当成「纯数据」，永远不会被当成 SQL 语句执行。
-	res, err := db.Exec(
+func (s *Store) Create(userID int, title string) (model.Memo, error) {
+    // 这里通过占位符的方式去传参
+	res, err := s.db.Exec(
 		"INSERT INTO memos (user_id, title, done) VALUES (?, ?, 0)",
 		userID, title,
 	)
@@ -78,18 +65,14 @@ func Create(db *sql.DB, userID int, title string) (model.Memo, error) {
 }
 
 // Update 改一条。第二个返回值表示「有没有找到这一条」。
-//
-// 注意 WHERE 后面是两个条件：id 对上，而且必须是自己的。
-// 别人的待办？改 0 行 → 返回 false → 接口层回 404。
-// 不要回 403，那等于告诉对方「这个 id 确实存在，只是不归你」。
-func Update(db *sql.DB, userID, id int, in model.MemoInput) (model.Memo, bool, error) {
+func (s *Store) Update(userID, id int, in model.MemoInput) (model.Memo, bool, error) {
 	// Go 的 bool 不能直接塞进 SQLite 的 INTEGER 列，显式转成 0 / 1 最稳
 	done := 0
 	if in.Done {
 		done = 1
 	}
 
-	res, err := db.Exec(
+	res, err := s.db.Exec(
 		"UPDATE memos SET title = ?, done = ? WHERE id = ? AND user_id = ?",
 		in.Title, done, id, userID,
 	)
@@ -111,10 +94,9 @@ func Update(db *sql.DB, userID, id int, in model.MemoInput) (model.Memo, bool, e
 }
 
 // Delete 删一条。第二个返回值表示「有没有删到东西」。
-//
-// 和 UPDATE 一样：删 0 行不报错，要自己看 RowsAffected。
-func Delete(db *sql.DB, userID, id int) (bool, error) {
-	res, err := db.Exec(
+
+func (s *Store) Delete(userID, id int) (bool, error) {
+	res, err := s.db.Exec(
 		"DELETE FROM memos WHERE id = ? AND user_id = ?",
 		id, userID,
 	)

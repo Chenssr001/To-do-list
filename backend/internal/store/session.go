@@ -14,7 +14,7 @@ import (
 // CreateSession 给某个用户签发一张新票，存进 sessions 表，返回票号。
 //
 // 票号是随机串，客户端拿到它，但看不到用户编号 —— 所以没法自己"造"一张别人的票。
-func CreateSession(db *sql.DB, userID int, ttl time.Duration) (string, error) {
+func (s *Store) CreateSession(userID int, ttl time.Duration) (string, error) {
 	token, err := newToken()
 	if err != nil {
 		return "", err
@@ -22,7 +22,7 @@ func CreateSession(db *sql.DB, userID int, ttl time.Duration) (string, error) {
 
 	expiresAt := time.Now().Add(ttl).Unix()
 
-	if _, err := db.Exec(
+	if _, err := s.db.Exec(
 		"INSERT INTO sessions (token, user_id, expires_at) VALUES (?, ?, ?)",
 		token, userID, expiresAt,
 	); err != nil {
@@ -40,10 +40,10 @@ func CreateSession(db *sql.DB, userID int, ttl time.Duration) (string, error) {
 //
 // 这种「执行一次和连执行三次，结果一样」的性质，叫幂等（idempotent）。
 // DELETE 天然是幂等的，退出接口应该顺着这个性质设计。
-func DeleteSession(db *sql.DB, token string) error {
+func (s *Store) DeleteSession(token string) error {
 	// Exec 用于「不需要读回数据」的语句：INSERT / UPDATE / DELETE。
 	// 第一个返回值是 Result（能问受影响行数），这里用不上，直接丢掉。
-	_, err := db.Exec("DELETE FROM sessions WHERE token = ?", token)
+	_, err := s.db.Exec("DELETE FROM sessions WHERE token = ?", token)
 	return err
 }
 
@@ -61,7 +61,7 @@ func newToken() (string, error) {
 
 // GetSessionUser 用票号查出「这张票属于谁」。
 // 第二个返回值表示：这张票存在，而且没过期。
-func GetSessionUser(db *sql.DB, token string) (model.User, bool, error) {
+func (s *Store) GetSessionUser(token string) (model.User, bool, error) {
 	var u model.User
 	var expiresAt int64
 
@@ -69,7 +69,7 @@ func GetSessionUser(db *sql.DB, token string) (model.User, bool, error) {
 	//   sessions 里有 user_id，但没有用户名；
 	//   users 里有用户名，但只能靠 id 找。
 	// 一次查询走完「票 → 用户编号 → 用户名」，不用查两次。
-	err := db.QueryRow(`
+	err := s.db.QueryRow(`
 		SELECT u.id, u.username, s.expires_at
 		FROM sessions s
 		JOIN users u ON u.id = s.user_id

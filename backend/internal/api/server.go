@@ -5,32 +5,32 @@
 package api
 
 import (
-	"database/sql"
-	"time"
-
 	"github.com/gin-gonic/gin"
+
+	"todoapi/internal/service"
 )
 
 const (
 	// 票放在哪个 Cookie 里。
 	// 名字带项目前缀是有原因的：localhost 上的 Cookie 不区分端口，
 	// 你机器上别的本地项目如果也叫 sid，两边会互相覆盖。
+	//
+	// 有效期（TTL）不在这里：它属于业务规则，住在 service.Auth 里。
 	sessionCookieName = "todo_sid"
-
-	// 一张票的有效期。登录后 7 天内不用重新登录。
-	sessionTTL = 7 * 24 * time.Hour
 )
 
 // Server 持有它需要的一切依赖。
 //
-// 现在只有一个：数据库连接池。以后加了登录，会多出会话相关的东西。
+// 现在只有业务层：auth（认证）和 memo（待办）。
+// 注意：连 store 都不在了 —— 接口层不认识数据库。
 type Server struct {
-	db *sql.DB
+	auth *service.Auth
+	memo *service.Memo
 }
 
 // NewServer 是构造函数：把依赖装进来。
-func NewServer(db *sql.DB) *Server {
-	return &Server{db: db}
+func NewServer(auth *service.Auth, memo *service.Memo) *Server {
+	return &Server{auth: auth, memo: memo}
 }
 
 // Router 把所有路由集中注册在一个地方。
