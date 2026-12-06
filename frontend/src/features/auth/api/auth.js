@@ -5,7 +5,7 @@
 // register → 创建新账号
 // logout   → 让票作废，并让浏览器删掉 Cookie
 
-import { request } from './client.js'
+import { request } from '../../../lib/api-client.js'
 
 // getMe 问后端：我现在登录了吗？
 //

@@ -1,22 +1,16 @@
 import { useState } from 'react'
 
 import { register, login } from '../api/auth.js'
-import PasswordField from '../components/PasswordField.jsx'
+import PasswordField from '../../../components/ui/password-field.jsx'
 
 // 注册子组件。
-//
-// 外层的居中和白卡片由 AuthPage 提供，这里只管自己的三个输入框和按钮。
-//
-// 流程是一件事，背后是两个请求：
+
+// 流程如下
 //   1. POST /api/auth/register  → 建账号（失败可能是用户名被占、密码太短）
 //   2. POST /api/auth/login     → 拿票（注册接口不发票，只能自己补一次）
 // 两趟都成功，才调用 onSuccess()。
-//
-// 为什么要分两个 try：这两步的失败原因完全不同。
-// 第一步失败 = 账号没建成；第二步失败 = 账号建成了但没登上。
-// 合成一个 try 的话，第二种情况会显示"注册失败"，而用户其实已经注册好了。
 
-export default function AuthRegisterPage({ onSuccess, onSwitch }) {
+export default function RegisterForm({ onSuccess, onSwitch }) {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
@@ -47,7 +41,7 @@ export default function AuthRegisterPage({ onSuccess, onSwitch }) {
       await login(username, password)
       onSuccess()
     } catch (err) {
-      // 账号已经有了，只是这次没登上。要如实说，别让他以为没注册成功。
+      // 账号已经有了，只是没登上
       setMessage('账号已创建，但自动登录失败：' + err.message + '。请手动登录。')
     }
   }

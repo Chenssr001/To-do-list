@@ -1,22 +1,15 @@
 import { useState } from 'react'
 
 import { login } from '../api/auth.js'
-import PasswordField from '../components/PasswordField.jsx'
+import PasswordField from '../../../components/ui/password-field.jsx'
 
-// 登录子组件。
-//
-// 它不再是「一个页面」：居中和白卡片由 AuthPage 提供。
-// 它只负责自己这一块 —— 两个输入框、一个按钮、一行提示、一个切换按钮。
-//
-// <>...</> 是 Fragment（片段）：需要一个函数返回多个并列元素、
-// 又不想为此多套一层 div 时用它。
+// 登录子组件
 
-export default function AuthLoginPage({ onSuccess, onSwitch, notice }) {
+export default function LoginForm({ onSuccess, onSwitch, notice }) {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
 
-  // 初值取父组件传来的 notice：连不上后端时，一进页面就能看见那句话。
-  // 注意 useState 的参数是「初始值」—— 只在挂载那一次读。
+  // 初值取父组件传来的 notice：连不上后端时，一进页面就能看见那句话。注意 useState 的参数是「初始值」—— 只在挂载那一次读。
   // 之后父组件再改 notice，这里的 message 不会跟着变。
   const [message, setMessage] = useState(notice || '')
 
@@ -33,11 +26,10 @@ export default function AuthLoginPage({ onSuccess, onSwitch, notice }) {
   }
 
   return (
+    // <>...</> 是 Fragment（片段）：需要一个函数返回多个并列元素、又不想为此多套一层 div 时用它。
     <>
       <form className="auth-form" onSubmit={handleSubmit}>
-        {/* 下面两个输入框，onChange 里都做两件事：存值，顺手清掉旧提示。
-            旧提示可能是「连不上后端」，也可能是上次的「登录失败」——
-            用户已经在重新输入了，那条提示就成了噪音。 */}
+        {/* 下面两个输入框，onChange 里都做两件事：存值，顺手清掉旧提示。*/}
         <input
           className="field"
           type="text"

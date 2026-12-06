@@ -1,25 +1,15 @@
 import { useEffect, useState } from 'react'
 
-import TodoPage from './pages/TodoPage.jsx'
-import AuthPage from './pages/AuthPage.jsx'
-import { getMe, logout } from './api/auth.js'
+import TodoPage from '../features/todos/components/todo-page.jsx'
+import AuthPage from '../features/auth/components/auth-page.jsx'
+import { getMe, logout } from '../features/auth/api/auth.js'
 
 // 认证状态，三种互斥：checking / guest / authed
-//
-// 初始值必须是 checking，不能是 guest。
-// 因为「还没问」和「问完确认没登录」是两件事：
-// 写 guest 的话，有票的人一刷新会先看到登录页，再被弹回清单 —— 闪一下。
-//
-// useEffect 在第一次渲染之后才跑，所以初始值画出来的那一帧，
-// 是用户真的能看见的。它只能"猜"，不能"等一下再说"。
+
 export default function App() {
   const [status, setStatus] = useState('checking')
 
-  // 登录 / 注册怎么切，不归 App 管了 —— view 搬进了 AuthPage。
-  // 那是"未登录时"的内部细节，App 只需要知道登没登。
-
-  // 要给用户看的一句话。空字符串 = 没什么好说的。
-  // 现在只有一种情况会填：后端根本没连上。
+  // 只有一种情况会填：后端根本没连上。
   const [notice, setNotice] = useState('')
 
   useEffect(() => {
@@ -35,15 +25,12 @@ export default function App() {
   }, [])
 
   // 退出登录。
-  //
-  // 顺序很重要：先等后端确认（await logout()），再改前端状态。
-  // 反过来写（先 setStatus('guest')，再发请求）就是"乐观更新"——
-  // 请求要是失败了，界面已经退回登录页，但票还在 Cookie 里，
+  // 先等后端确认（await logout()），再改前端状态。
+  // 反过来写（先 setStatus('guest')，再发请求）就是"乐观更新"——请求要是失败了，界面已经退回登录页，但票还在 Cookie 里
   // 用户刷新一下又「自动登录」了，解释不清。
-  //
-  // 这里故意不 catch：失败就让异常往上抛，交给点按钮的那个页面去显示。
-  // App 不负责展示错误，它只负责状态。
   async function handleLogout() {
+   // 这里故意不 catch：失败就让异常往上抛，交给点按钮的那个页面去显示
+   // App 不负责展示错误，它只负责状态。
     await logout()
     setStatus('guest')
   }
