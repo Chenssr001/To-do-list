@@ -4,8 +4,7 @@
 //
 //	返回 false = 已经替你把错误响应写好了，调用方直接 return 就行；
 //	返回 true  = 结构体填好了，可以往下走。
-//
-// 这一层只做两件事：解析、校验。不查库、不算哈希、不写业务日志。
+
 package api
 
 import (
@@ -30,9 +29,6 @@ func parseID(c *gin.Context) (int, bool) {
 }
 
 // bindMemo 读待办的请求体（新增和修改共用）。
-//
-// 标题去掉首尾空格再判空：有人会提交 "   "，那不是标题。
-// 顺手把去空格后的值写回 in，后面的代码就不用再 trim 一次。
 func bindMemo(c *gin.Context, in *model.MemoInput) bool {
 	if !bindJSON(c, in) {
 		return false
@@ -47,9 +43,6 @@ func bindMemo(c *gin.Context, in *model.MemoInput) bool {
 }
 
 // bindAuth 读注册/登录的请求体（两个接口共用同一个输入结构）。
-//
-// 只校验「两样东西都在」。密码够不够长不算入参格式问题，
-// 那是业务规则，暂时留在 handler 里。
 func bindAuth(c *gin.Context, in *model.AuthInput) bool {
 	if !bindJSON(c, in) {
 		return false

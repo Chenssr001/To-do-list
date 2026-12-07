@@ -64,11 +64,6 @@ func currentUser(c *gin.Context) (model.User, bool) {
 // mustUser 取当前登录用户，拿不到就直接写 401。
 //
 // 挂在 RequireAuth 后面的处理函数一定拿得到 —— 拿不到只可能是漏挂了中间件。
-// 这里仍然老实检查一遍：少了它，user.ID 会是 0，所有查询都会悄悄对到
-// 「临时主人」那批数据上，比直接报错难查得多。
-//
-// 它和 currentUser 都住在中间件文件里，因为它们是同一个关注点：
-// 「上下文里的用户怎么放、怎么取」。
 func mustUser(c *gin.Context) (model.User, bool) {
 	user, ok := currentUser(c)
 	if !ok {

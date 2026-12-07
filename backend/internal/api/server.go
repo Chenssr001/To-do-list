@@ -11,18 +11,13 @@ import (
 )
 
 const (
-	// 票放在哪个 Cookie 里。
-	// 名字带项目前缀是有原因的：localhost 上的 Cookie 不区分端口，
-	// 你机器上别的本地项目如果也叫 sid，两边会互相覆盖。
-	//
-	// 有效期（TTL）不在这里：它属于业务规则，住在 service.Auth 里。
+	// 名字带项目前缀。localhost 上的 Cookie 不区分端口，如果机器上别的本地项目如果也叫 sid，两边会互相覆盖。
 	sessionCookieName = "todo_sid"
 )
 
 // Server 持有它需要的一切依赖。
 //
-// 现在只有业务层：auth（认证）和 memo（待办）。
-// 注意：连 store 都不在了 —— 接口层不认识数据库。
+// 依赖部分只有业务层：auth（认证）和 memo（待办）。
 type Server struct {
 	auth *service.Auth
 	memo *service.Memo
@@ -49,9 +44,7 @@ func (s *Server) Router() *gin.Engine {
 			auth.POST("/register", s.handleRegister)
 			auth.POST("/login", s.handleLogin)
 
-			// logout 也放在公开组里，故意不挂 RequireAuth：
-			// 票过期之后，用户仍然应该能「退出」并清掉那条废 Cookie。
-			// 挂上的话，401 会挡在 handleLogout 前面，Cookie 就永远清不掉。
+			// logout 也放在公开组里
 			auth.POST("/logout", s.handleLogout)
 
 			// 要登录的接口：RequireAuth 挂在前面，先验票，再交给 handleMe
