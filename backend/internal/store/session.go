@@ -33,24 +33,14 @@ func (s *Store) CreateSession(userID int, ttl time.Duration) (string, error) {
 }
 
 // DeleteSession 删掉一张票。
-//
-// 注意它和 memo 的 Delete 不一样：这里不看 RowsAffected。
-// 退出的目标是「这张票最终不能用」—— 它本来就不存在，目标同样达成了，
-// 所以删 0 行不算错。调用方对这两种情况也不需要做不同的事。
-//
-// 这种「执行一次和连执行三次，结果一样」的性质，叫幂等（idempotent）。
-// DELETE 天然是幂等的，退出接口应该顺着这个性质设计。
+// 退出的目标是「这张票最终不能用」，故删 0 行不算错，不作额外处理
 func (s *Store) DeleteSession(token string) error {
-	// Exec 用于「不需要读回数据」的语句：INSERT / UPDATE / DELETE。
-	// 第一个返回值是 Result（能问受影响行数），这里用不上，直接丢掉。
+	// Exec 用于「不需要读回数据」的语句：INSERT / UPDATE / DELETE。第一个返回值是 Result（能问受影响行数），用不上，故丢掉。
 	_, err := s.db.Exec("DELETE FROM sessions WHERE token = ?", token)
 	return err
 }
 
-// newToken 生成 32 字节随机数，转成 64 个字符的十六进制串。
-//
-// 一定要用 crypto/rand，不能用 math/rand：
-// 后者的随机序列是可以被推算出来的，等于把别人的账号送上门。
+// 生成 32 字节随机数，转成 64 个字符的十六进制串。
 func newToken() (string, error) {
 	buf := make([]byte, 32)
 	if _, err := rand.Read(buf); err != nil {
@@ -65,10 +55,6 @@ func (s *Store) GetSessionUser(token string) (model.User, bool, error) {
 	var u model.User
 	var expiresAt int64
 
-	// JOIN 把两张表按 s.user_id = u.id 连起来：
-	//   sessions 里有 user_id，但没有用户名；
-	//   users 里有用户名，但只能靠 id 找。
-	// 一次查询走完「票 → 用户编号 → 用户名」，不用查两次。
 	err := s.db.QueryRow(`
 		SELECT u.id, u.username, s.expires_at
 		FROM sessions s

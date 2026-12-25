@@ -1,12 +1,10 @@
 import { useEffect, useState } from 'react'
 
 import { fetchMemos, createMemo, updateMemo, deleteMemo } from '../api/memos.js'
+import CenteredCard from '../../../components/ui/centered-card.jsx'
 import TodoItem from './todo-item.jsx'
 import TodoForm from './todo-form.jsx'
 import TodoFooter from './todo-footer.jsx'
-
-// ---------- 组件 ----------
-// 这个文件现在只负责「待办清单这一个屏幕」。
 
 // onLogout 是父组件给的：它知道怎么作废票、怎么切页面。清单页只负责"按下按钮"和"失败时说话"。
 export default function TodoPage({ onLogout }) {
@@ -31,7 +29,7 @@ export default function TodoPage({ onLogout }) {
       setNotice('')
       return true
     } catch (err) {
-      // 直接用错误自己带的原因，不再统一糊一句「确认后端在运行」
+      // 直接用错误自己带的原因
       setNotice(err.message)
       return false
     }
@@ -41,7 +39,7 @@ export default function TodoPage({ onLogout }) {
     return run(() => createMemo(title))
   }
 
-  // 勾选：接后端。PUT 是整体替换，所以 title 必须原样带回去
+  // 勾选：接后端。PUT 是整体替换， title 必须原样
   function toggle(item) {
     return run(() =>
       updateMemo(item.id, { title: item.title, done: !item.done }),
@@ -65,8 +63,7 @@ export default function TodoPage({ onLogout }) {
     })
   }
 
-  // 点"退出登录"。
-  // 只是把动作转交给父组件，自己不碰认证状态
+  // 点"退出登录"。只是把动作转交给父组件，不碰认证状态
   async function handleLogoutClick() {
     try {
       await onLogout()
@@ -77,49 +74,43 @@ export default function TodoPage({ onLogout }) {
   }
 
   return (
-    <div className="app-shell">
-      <div className="panel">
-        {/* 标题和退出按钮排成一行：左边标题，右边按钮。
-            用一个容器包起来，是为了让 flex 有东西可以管 ——
-            直接把 h1 和 button 都塞进 .panel 里是不行的，
-            .panel 里还有列表、输入框，它们都该是竖着排的。 */}
-        <div className="panel-head">
-          <h1 className="panel-title">待办清单</h1>
-          <button
-            type="button"
-            className="btn btn-text"
-            onClick={handleLogoutClick}
-          >
-            退出登录
-          </button>
-        </div>
-
-        {/* 始终渲染，预留一部分空间 */}
-        <p className="message message-reserved">{notice}</p>
-
-        <TodoForm onSubmit={handleCreate} />
-
-        <ul className="todo-list">
-          {items.length === 0 && (
-            <li className="todo-item is-empty">还没有待办事项</li>
-          )}
-
-          {items.map((item) => (
-            <TodoItem
-              key={item.id}
-              item={item}
-              onToggle={toggle}
-              onRemove={remove}
-            />
-          ))}
-        </ul>
-
-        <TodoFooter
-          total={items.length}
-          left={left}
-          onClearDone={clearDone}
-        />
+    <CenteredCard>
+      {/* 标题和退出按钮排成一行：左边标题，右边按钮。
+          用一个容器包起来，是为了让 flex 有东西可以管 ——
+          直接把 h1 和 button 都塞进 .panel 里是不行的，
+          .panel 里还有列表、输入框，它们都该是竖着排的。 */}
+      <div className="panel-head">
+        <h1 className="panel-title">待办清单</h1>
+        <button
+          type="button"
+          className="btn btn-text"
+          onClick={handleLogoutClick}
+        >
+          退出登录
+        </button>
       </div>
-    </div>
+
+      {/* 始终渲染，预留一部分空间 */}
+      <p className="message message-reserved">{notice}</p>
+
+      <TodoForm onSubmit={handleCreate} />
+
+      <ul className="todo-list">
+        {items.length === 0 && (
+          <li className="todo-item is-empty">还没有待办事项</li>
+        )}
+
+        {items.map((item) => (
+          <TodoItem
+            key={item.id}
+            item={item}
+            onToggle={toggle}
+            onRemove={remove}
+          />
+        ))}
+      </ul>
+
+      <TodoFooter total={items.length} left={left} onClearDone={clearDone} />
+    </CenteredCard>
   )
 }

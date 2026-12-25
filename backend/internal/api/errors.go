@@ -26,10 +26,11 @@ var errorTable = map[error]publicError{
 	store.ErrUsernameTaken:        {status: http.StatusConflict, message: "用户名已被占用"},
 	service.ErrWeakPassword:       {status: http.StatusBadRequest, message: "密码至少 8 位"},
 	service.ErrInvalidCredentials: {status: http.StatusUnauthorized, message: "用户名或密码错误"},
+	service.ErrSessionInvalid:     {status: http.StatusUnauthorized, message: "登录已过期，请重新登录"},
 	service.ErrMemoNotFound:       {status: http.StatusNotFound, message: "没有这条待办"},
 }
 
-// writeErr 是 handler 处理错误的唯一出口。
+// writeErr 是 handler 处理错误的出口。
 func writeErr(c *gin.Context, err error) {
 	for known, pub := range errorTable {
 		if errors.Is(err, known) {
@@ -41,7 +42,7 @@ func writeErr(c *gin.Context, err error) {
 	writeError(c, http.StatusInternalServerError, "服务器内部错误")
 }
 
-// writeError 是「写一个错误 JSON」的唯一出口。
+// writeError 是「写一个错误 JSON」的出口。
 func writeError(c *gin.Context, status int, msg string) {
 	c.JSON(status, gin.H{"error": msg})
 }

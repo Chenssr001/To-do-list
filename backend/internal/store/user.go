@@ -13,11 +13,10 @@ import (
 var ErrUsernameTaken = errors.New("用户名已被占用")
 
 // ErrUserNotFound 表示这个用户名根本不存在。
-// 注意：接口层不会把它直接告诉客户端 —— 登录失败时一律说「用户名或密码错误」。否则能靠试探来枚举你系统里有哪些账号。
+// 注意：接口层在登录失败时一律说「用户名或密码错误」。
 var ErrUserNotFound = errors.New("用户不存在")
 
-// GetUserByUsername 按用户名查用户，连密码哈希一起返回（登录时要拿它比对）。
-// 比对必须在服务端做。别把这个哈希往外传就行。
+// GetUserByUsername 按用户名查用户，连密码哈希一起返回（登录时要拿它比对）
 func (s *Store) GetUserByUsername(username string) (model.User, string, error) {
 	var u model.User
 	var hash string
@@ -28,10 +27,11 @@ func (s *Store) GetUserByUsername(username string) (model.User, string, error) {
 	).Scan(&u.ID, &u.Username, &hash)
 
 	if errors.Is(err, sql.ErrNoRows) {
-		// QueryRow 查不到东西时返回的不是 nil，而是这个固定的错误
+		// 特殊错误：用户不存在
 		return model.User{}, "", ErrUserNotFound
 	}
 	if err != nil {
+		// 错误：库连接断了
 		return model.User{}, "", err
 	}
 
@@ -45,9 +45,10 @@ func (s *Store) CreateUser(username, passwordHash string) (model.User, error) {
 		username, passwordHash,
 	)
 	if err != nil {
+		// 错误：磁盘满了
 		// 触发唯一约束时，SQLite 的报错文本里带 "UNIQUE constraint failed"。
-		// 真实项目里更稳的做法是看驱动的错误码，这里先用文本判断。
 		if strings.Contains(err.Error(), "UNIQUE") {
+			// 特殊错误：用户名已被占用
 			return model.User{}, ErrUsernameTaken
 		}
 		return model.User{}, err
@@ -55,6 +56,7 @@ func (s *Store) CreateUser(username, passwordHash string) (model.User, error) {
 
 	id, err := res.LastInsertId()
 	if err != nil {
+		// 兜底错误：插入已成功但拿不到新行的自增 id
 		return model.User{}, err
 	}
 

@@ -24,6 +24,7 @@ func NewMemo(st *store.Store) *Memo {
 
 // List 返回某个人的全部待办。
 func (m *Memo) List(userID int) ([]model.Memo, error) {
+	// 错误直接透传，下同
 	return m.store.List(userID)
 }
 
@@ -39,6 +40,7 @@ func (m *Memo) Update(userID, id int, in model.MemoInput) (model.Memo, error) {
 		return model.Memo{}, err
 	}
 	if !found {
+		// 合并错误（调用方）：可能是 id 不存在，可能是这条存在但属于别人。上层不需要区分，所以统一返回 ErrMemoNotFound
 		return model.Memo{}, ErrMemoNotFound
 	}
 	return memo, nil

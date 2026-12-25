@@ -20,6 +20,9 @@ var (
 
 	// ErrInvalidCredentials 表示用户名或密码不对。
 	ErrInvalidCredentials = errors.New("用户名或密码错误")
+
+	// ErrSessionInvalid 表示这张票不认：它不存在，或者已经过期。
+	ErrSessionInvalid = errors.New("票无效或已过期")
 )
 
 // Auth 管「注册、登录、退出」三件事。
@@ -88,7 +91,17 @@ func (a *Auth) Logout(token string) error {
 
 // UserByToken 用票号查出「这张票属于谁」。
 //
-// 第二个返回值表示：票存在，而且没过期。中间件每次请求都会调它，所以它的实现要尽量快（现在是一次 JOIN 查询）。
-func (a *Auth) UserByToken(token string) (model.User, bool, error) {
-	return a.store.GetSessionUser(token)
+// 中间件每次请求都会调它，所以它的实现要尽量快（现在是一次 JOIN 查询）。
+//
+// store 那一层的第二个返回值是 bool（票在不在），翻译在这里做
+func (a *Auth) UserByToken(token string) (model.User, error) {
+	// 先判 error，再判 bool：出错时 bool 恒为 false，这个顺序不能反。
+	user, found, err := a.store.GetSessionUser(token)
+	if err != nil {
+		return model.User{}, err
+	}
+	if !found {
+		return model.User{}, ErrSessionInvalid
+	}
+	return user, nil
 }

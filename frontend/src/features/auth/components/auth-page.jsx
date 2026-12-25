@@ -1,5 +1,6 @@
 import { useState } from 'react'
 
+import CenteredCard from '../../../components/ui/centered-card.jsx'
 import LoginForm from './login-form.jsx'
 import RegisterForm from './register-form.jsx'
 
@@ -12,23 +13,18 @@ export default function AuthPage({ onSuccess, notice }) {
   const [view, setView] = useState('login')
 
   return (
-    <div className="app-shell">
-      <div className="panel">
-        <h1 className="panel-title">{view === 'register' ? '注册' : '登录'}</h1>
+    <CenteredCard>
+      <h1 className="panel-title">{view === 'register' ? '注册' : '登录'}</h1>
 
-        {view === 'register' ? (
-          <RegisterForm
-            onSuccess={onSuccess}
-            onSwitch={() => setView('login')}
-          />
-        ) : (
-          <LoginForm
-            onSuccess={onSuccess}
-            onSwitch={() => setView('register')}
-            notice={notice}
-          />
-        )}
-      </div>
-    </div>
+      {view === 'register' ? (
+        <RegisterForm onSuccess={onSuccess} onSwitch={() => setView('login')} />
+      ) : (
+        <LoginForm
+          onSuccess={onSuccess}
+          onSwitch={() => setView('register')}
+          notice={notice}
+        />
+      )}
+    </CenteredCard>
   )
 }

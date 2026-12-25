@@ -12,6 +12,7 @@ func (s *Store) List(userID int) ([]model.Memo, error) {
 		"SELECT id, title, done FROM memos WHERE user_id = ? ORDER BY id",
 		userID,
 	)
+	// 错误：查待办列表时连不上库、memos 表不存在或 SQL 语法错误，一条数据都取不回来
 	if err != nil {
 		return nil, err
 	}
@@ -28,15 +29,15 @@ func (s *Store) List(userID int) ([]model.Memo, error) {
 		var done int // SQLite 没有布尔类型，done 是 0 / 1 的整数
 
 		if err := rows.Scan(&m.ID, &m.Title, &done); err != nil {
+			// 错误：游标前进了，但 Scan 失败了，可能是类型不匹配、列数不对等
 			return nil, err
 		}
 		m.Done = done != 0
 		out = append(out, m)
 	}
 
-	// 循环结束后必须再问一句 Err()。
-	// 因为 Next() 返回 false 有两种可能：真的读完了，或者中途出错了。
 	if err := rows.Err(); err != nil {
+		// 错误：读到部分数据，出错了，没读完
 		return nil, err
 	}
 
@@ -45,19 +46,19 @@ func (s *Store) List(userID int) ([]model.Memo, error) {
 
 // Create 插入一条待办，返回带自增 id 的完整记录。
 func (s *Store) Create(userID int, title string) (model.Memo, error) {
-    // 这里通过占位符的方式去传参
 	res, err := s.db.Exec(
 		"INSERT INTO memos (user_id, title, done) VALUES (?, ?, 0)",
 		userID, title,
 	)
 	if err != nil {
+		// 错误：磁盘满了
 		return model.Memo{}, err
 	}
 
-	// 插入之后，数据库知道新行的 id，但我们的结构体还不知道。
-	// LastInsertId 就是去问这一句。
+	// 插入之后，数据库知道新行的 id，但我们的结构体还不知道。LastInsertId 就是去问这一句。
 	id, err := res.LastInsertId()
 	if err != nil {
+		// 兜底错误：插入已成功但拿不到新行的自增 id
 		return model.Memo{}, err
 	}
 
@@ -65,8 +66,9 @@ func (s *Store) Create(userID int, title string) (model.Memo, error) {
 }
 
 // Update 改一条。第二个返回值表示「有没有找到这一条」。
+// 此处需要调用方遵守先判error，再判bool的顺序。
 func (s *Store) Update(userID, id int, in model.MemoInput) (model.Memo, bool, error) {
-	// Go 的 bool 不能直接塞进 SQLite 的 INTEGER 列，显式转成 0 / 1 最稳
+	// Go 的 bool 不能直接塞进 SQLite 的 INTEGER 列，显式转成 0 / 1 
 	done := 0
 	if in.Done {
 		done = 1
@@ -77,6 +79,8 @@ func (s *Store) Update(userID, id int, in model.MemoInput) (model.Memo, bool, er
 		in.Title, done, id, userID,
 	)
 	if err != nil {
+		// 错误：磁盘IO出错
+		// 这里也返回了false，是防止调用方忘了判error就判bool
 		return model.Memo{}, false, err
 	}
 
@@ -84,9 +88,12 @@ func (s *Store) Update(userID, id int, in model.MemoInput) (model.Memo, bool, er
 	// 0 行 = 不存在，或者不是你的 —— 两种对外都算「没有这条」。
 	n, err := res.RowsAffected()
 	if err != nil {
+		// 错误：驱动报不出受影响行数--连接已经失效
 		return model.Memo{}, false, err
 	}
+
 	if n == 0 {
+		// 合并错误：可能是 id 不存在，可能是这条存在但属于别人。上层不需要区分，所以统一返回 false
 		return model.Memo{}, false, nil
 	}
 
@@ -94,20 +101,22 @@ func (s *Store) Update(userID, id int, in model.MemoInput) (model.Memo, bool, er
 }
 
 // Delete 删一条。第二个返回值表示「有没有删到东西」。
-
 func (s *Store) Delete(userID, id int) (bool, error) {
 	res, err := s.db.Exec(
 		"DELETE FROM memos WHERE id = ? AND user_id = ?",
 		id, userID,
 	)
 	if err != nil {
+		// 错误：磁盘 IO 出错
 		return false, err
 	}
 
 	n, err := res.RowsAffected()
 	if err != nil {
+		// 错误：驱动报不出受影响行数--连接已经失效
 		return false, err
 	}
 
+	// 合并错误：没有删到东西
 	return n > 0, nil
 }

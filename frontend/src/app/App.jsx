@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 
 import TodoPage from '../features/todos/components/todo-page.jsx'
 import AuthPage from '../features/auth/components/auth-page.jsx'
+import CenteredCard from '../components/ui/centered-card.jsx'
 import { getMe, logout } from '../features/auth/api/auth.js'
 
 // 认证状态，三种互斥：checking / guest / authed
@@ -45,11 +46,9 @@ export default function App() {
 
   // 只剩 checking 一种可能，不用再写 if
   return (
-    <div className="app-shell">
-      <div className="panel">
-        <h1 className="panel-title">请稍等</h1>
-        <p className="message">正在检查登录状态…</p>
-      </div>
-    </div>
+    <CenteredCard>
+      <h1 className="panel-title">请稍等</h1>
+      <p className="message">正在检查登录状态…</p>
+    </CenteredCard>
   )
 }

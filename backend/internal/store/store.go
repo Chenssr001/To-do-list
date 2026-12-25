@@ -94,6 +94,7 @@ func (s *Store) TableCounts() ([]TableCount, error) {
 	for _, t := range tables {
 		var n int
 		if err := s.db.QueryRow("SELECT COUNT(*) FROM " + t).Scan(&n); err != nil {
+			// 循环里的错误，包装时加上循环变量t，这是为了失败时能够定位
 			return nil, fmt.Errorf("查 %s 的行数失败：%w", t, err)
 		}
 		out = append(out, TableCount{Table: t, Count: n})
