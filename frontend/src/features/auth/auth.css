@@ -1,0 +1,9 @@
+/* 认证表单：字段之间留间距，和后面的提示、切换按钮拉开距离。 */
+.auth-form {
+  margin-bottom: 14px;
+}
+
+.auth-form .field {
+  display: block;
+  margin-bottom: 12px;
+}

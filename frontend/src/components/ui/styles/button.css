@@ -1,0 +1,66 @@
+/* ---------- 按钮 ---------- */
+/* 基类：只负责「按钮该有的零件」。
+   颜色、尺寸、布局都交给下面的变体 —— 一个类一件事。 */
+.btn {
+  border: none;
+  background: none;
+  font: inherit; /* 按钮同样不继承字体 */
+  cursor: pointer;
+}
+
+/* 主按钮：登录 / 注册 */
+.btn-primary {
+  display: block;
+  width: 100%;
+  padding: 11px 16px;
+  border-radius: var(--radius-md);
+  background: var(--color-primary);
+  color: #fff;
+  font-weight: 600;
+}
+
+.btn-primary:hover {
+  background: var(--color-primary-hover);
+}
+
+.btn-primary:active {
+  transform: translateY(1px);
+}
+
+/* 用 :focus-visible 而不是 :focus：鼠标点击不出外框，键盘 Tab 才显示 */
+.btn-primary:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* 文字按钮：没有边框和背景，只是看起来像链接 */
+.btn-text {
+  padding: 2px 4px;
+  color: var(--color-primary);
+}
+
+.btn-text:hover {
+  text-decoration: underline;
+}
+
+/* 块级变体：独占一行、水平居中、整行可点。
+   和 .btn-text 组合使用：className="btn btn-text btn-block" */
+.btn-block {
+  display: block;
+  width: 100%;
+  text-align: center;
+}
+
+/* 图标按钮：待办项右边的 × */
+.btn-icon {
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  color: #cbd5e1;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.btn-icon:hover {
+  color: var(--color-danger);
+  background: #f2fef5;
+}

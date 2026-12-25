@@ -1,12 +1,9 @@
-// 用户的数据库操作。
-package store
+package auth
 
 import (
 	"database/sql"
 	"errors"
 	"strings"
-
-	"todoapi/internal/model"
 )
 
 // ErrUsernameTaken 表示用户名已经被占用了。
@@ -17,30 +14,29 @@ var ErrUsernameTaken = errors.New("用户名已被占用")
 var ErrUserNotFound = errors.New("用户不存在")
 
 // GetUserByUsername 按用户名查用户，连密码哈希一起返回（登录时要拿它比对）
-func (s *Store) GetUserByUsername(username string) (model.User, string, error) {
-	var u model.User
+func (r *SQLiteRepository) GetUserByUsername(username string) (User, string, error) {
+	var user User
 	var hash string
 
-	err := s.db.QueryRow(
+	err := r.db.QueryRow(
 		"SELECT id, username, password_hash FROM users WHERE username = ?",
 		username,
-	).Scan(&u.ID, &u.Username, &hash)
+	).Scan(&user.ID, &user.Username, &hash)
 
 	if errors.Is(err, sql.ErrNoRows) {
 		// 特殊错误：用户不存在
-		return model.User{}, "", ErrUserNotFound
+		return User{}, "", ErrUserNotFound
 	}
 	if err != nil {
 		// 错误：库连接断了
-		return model.User{}, "", err
+		return User{}, "", err
 	}
-
-	return u, hash, nil
+	return user, hash, nil
 }
 
 // CreateUser 插入一个新用户，返回不带密码的 User。
-func (s *Store) CreateUser(username, passwordHash string) (model.User, error) {
-	res, err := s.db.Exec(
+func (r *SQLiteRepository) CreateUser(username, passwordHash string) (User, error) {
+	result, err := r.db.Exec(
 		"INSERT INTO users (username, password_hash) VALUES (?, ?)",
 		username, passwordHash,
 	)
@@ -49,16 +45,15 @@ func (s *Store) CreateUser(username, passwordHash string) (model.User, error) {
 		// 触发唯一约束时，SQLite 的报错文本里带 "UNIQUE constraint failed"。
 		if strings.Contains(err.Error(), "UNIQUE") {
 			// 特殊错误：用户名已被占用
-			return model.User{}, ErrUsernameTaken
+			return User{}, ErrUsernameTaken
 		}
-		return model.User{}, err
+		return User{}, err
 	}
 
-	id, err := res.LastInsertId()
+	id, err := result.LastInsertId()
 	if err != nil {
 		// 兜底错误：插入已成功但拿不到新行的自增 id
-		return model.User{}, err
+		return User{}, err
 	}
-
-	return model.User{ID: int(id), Username: username}, nil
+	return User{ID: int(id), Username: username}, nil
 }

@@ -1,20 +1,12 @@
-// Package store 负责和数据库打交道：打开、建表、增删改查。
-package store
+// 数据库设施负责打开数据库和建表。
+package infra
 
 import (
 	"database/sql"
-	"fmt"
 
 	// 空导入：只为触发驱动的 init()，把 "sqlite" 这个名字注册进 database/sql
 	_ "modernc.org/sqlite"
 )
-
-// Store 是「数据库的门把手」。
-
-type Store struct {
-	db *sql.DB
-}
-
 
 // 拆成数组，一条语句执行一次
 var schema = []string{
@@ -48,9 +40,8 @@ var schema = []string{
 	`CREATE INDEX IF NOT EXISTS idx_sessions_expires ON sessions (expires_at)`,
 }
 
-// Open 打开数据库文件并确保表已建好。
-// 路径由调用方传进来，这个包不关心文件该放在哪。
-func Open(path string) (*Store, error) {
+// OpenDatabase 打开数据库文件并确保表已建好
+func OpenDatabase(path string) (*sql.DB, error) {
 	db, err := sql.Open("sqlite", path)
 	if err != nil {
 		return nil, err
@@ -64,40 +55,12 @@ func Open(path string) (*Store, error) {
 	}
 
 	// 建表。表已经存在时，这些语句什么也不做。
-	for _, stmt := range schema {
-		if _, err := db.Exec(stmt); err != nil {
+	for _, statement := range schema {
+		if _, err := db.Exec(statement); err != nil {
 			db.Close()
 			return nil, err
 		}
 	}
 
-	return &Store{db: db}, nil
-}
-
-// Close 关掉连接池。main 里 defer 它。
-func (s *Store) Close() error {
-	return s.db.Close()
-}
-
-// TableCount 是一张表的行数，给启动自检用。
-type TableCount struct {
-	Table string
-	Count int
-}
-
-// tables 是业务表的名单，顺序就是启动日志里的顺序。
-var tables = []string{"memos", "users", "sessions"}
-
-// TableCounts 数一遍每张表有多少行。
-func (s *Store) TableCounts() ([]TableCount, error) {
-	out := make([]TableCount, 0, len(tables))
-	for _, t := range tables {
-		var n int
-		if err := s.db.QueryRow("SELECT COUNT(*) FROM " + t).Scan(&n); err != nil {
-			// 循环里的错误，包装时加上循环变量t，这是为了失败时能够定位
-			return nil, fmt.Errorf("查 %s 的行数失败：%w", t, err)
-		}
-		out = append(out, TableCount{Table: t, Count: n})
-	}
-	return out, nil
+	return db, nil
 }

@@ -1,0 +1,41 @@
+/* ---------- 待办列表 ---------- */
+.todo-list {
+  margin-top: 16px;
+  list-style: none;
+}
+
+.todo-item {
+  display: flex; /* 勾选框、文字、按钮排成一行 */
+  align-items: center;
+  gap: 10px;
+  padding: 10px 2px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.todo-item:last-child {
+  border-bottom: none;
+}
+
+.todo-check {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--color-primary); /* 勾上之后的颜色 */
+  cursor: pointer;
+}
+
+.todo-item-text {
+  flex: 1; /* 占满中间，把删除按钮挤到最右边 */
+  word-break: break-all;
+}
+
+/* 完成的条目：文字变灰 + 划掉 */
+.todo-item.is-done .todo-item-text {
+  color: #9ca3af;
+  text-decoration: line-through;
+}
+
+/* 空状态：「还没有待办事项」这一行 */
+.todo-item.is-empty {
+  color: #9ca3af;
+  font-size: 14px;
+}

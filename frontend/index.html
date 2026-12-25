@@ -5,10 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>待办清单</title>
 
-    <!-- 三张样式表，按层加载：先清零，再布局，最后组件 -->
+    <!-- 样式表按层加载：先清零，再布局，最后组件 -->
     <link rel="stylesheet" href="/style/01-base.css" />
     <link rel="stylesheet" href="/style/02-layout.css" />
-    <link rel="stylesheet" href="/style/03-components.css" />
+    <link rel="stylesheet" href="/src/components/ui/styles/panel.css" />
+    <link rel="stylesheet" href="/src/components/ui/styles/field.css" />
+    <link rel="stylesheet" href="/src/features/auth/auth.css" />
+    <link rel="stylesheet" href="/src/components/ui/styles/password-field.css" />
+    <link rel="stylesheet" href="/src/components/ui/styles/button.css" />
+    <link rel="stylesheet" href="/src/features/todos/todos.css" />
+    <link rel="stylesheet" href="/src/components/ui/styles/message.css" />
   </head>
   <body>
     <!-- 一个空壳。React 会把界面画进这个 div，不再手写 HTML。 -->
